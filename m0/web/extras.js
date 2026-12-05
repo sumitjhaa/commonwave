@@ -33,7 +33,7 @@ export const buildExport = ({ store, library = [], room = null, at = Date.now() 
 export function parseImport(text) {
   let data;
   try { data = JSON.parse(text); } catch { return { ok: false, error: 'not a JSON file' }; }
-  if (data?.app !== 'commonwave') return { ok: false, error: 'not a Commonwave export' };
+  if (data?.app !== 'commonwave') return { ok: false, error: 'not a ListenTogether export' };
   if (data.schema !== EXPORT_SCHEMA) return { ok: false, error: 'unsupported export version' };
   const s = data.store;
   if (!s || typeof s !== 'object' || s.version !== 1) return { ok: false, error: 'store section is missing or unsupported' };

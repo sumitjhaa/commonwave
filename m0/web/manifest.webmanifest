@@ -1,6 +1,6 @@
 {
-  "name": "Commonwave",
-  "short_name": "Commonwave",
+  "name": "ListenTogether",
+  "short_name": "ListenTogether",
   "description": "One room, one clock. Listen together in sync.",
   "start_url": "/",
   "scope": "/",

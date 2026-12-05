@@ -1,4 +1,4 @@
-// Commonwave M0 client: a room-synchronised player.
+// ListenTogether M0 client: a room-synchronised player.
 //
 // Timing maths lives in sync.js, track/queue logic in player.js, local data in store.js,
 // calibration in calibrate.js, and link/QR helpers in share.js. This file only wires them to
@@ -1303,7 +1303,7 @@ function renderTrack() {
   const track = roomTrack();
   const mine = localTrack();
   const playing = state?.playback.status === 'playing';
-  document.title = track ? `${track.title} · ${code} — Commonwave` : `Room ${code} — Commonwave`;
+  document.title = track ? `${track.title} · ${code} — ListenTogether` : `Room ${code} — ListenTogether`;
 
   $('track-title').textContent = track ? track.title : 'No track';
   if (!track) {
@@ -1913,7 +1913,7 @@ function updateMediaSession() {
     if (typeof MediaMetadata !== 'undefined' && track) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: track.title,
-        artist: localTrack()?.album || 'Commonwave',
+        artist: localTrack()?.album || 'ListenTogether',
         album: `Room ${code} · ${members.length} listening`,
         artwork: [{ src: '/icon.svg', sizes: '512x512', type: 'image/svg+xml' }],
       });
@@ -2163,7 +2163,7 @@ function exportData() {
         note: 'Anonymous mode: identity, friends, sessions and sharing history are omitted.',
       }
     : buildExport({ store, library, room: code });
-  downloadText(`commonwave-${code}.json`, JSON.stringify(payload, null, 2));
+  downloadText(`listentogether-${code}.json`, JSON.stringify(payload, null, 2));
   toast(anonymous ? 'Anonymous export saved' : 'Local data exported');
 }
 
@@ -2602,7 +2602,7 @@ $('native-share').addEventListener('click', async () => {
     return;
   }
   try {
-    await navigator.share({ title: 'Commonwave', text: message, url: currentUrl() });
+    await navigator.share({ title: 'ListenTogether', text: message, url: currentUrl() });
     noteShare('native');
   } catch (error) {
     if (error?.name !== 'AbortError') toast('Share cancelled');
@@ -2803,7 +2803,7 @@ $('import-file').addEventListener('change', async (event) => {
 });
 $('net-download').addEventListener('click', () => {
   const lines = (id) => (anonymous ? [] : [...$(id).children].map((line) => line.textContent));
-  downloadText(`commonwave-diagnostics-${code}.json`, JSON.stringify({
+  downloadText(`listentogether-diagnostics-${code}.json`, JSON.stringify({
     at: new Date().toISOString(),
     network: lastNetwork || networkSummary(),
     selfCheck: lastSelfCheck,
@@ -2941,7 +2941,7 @@ $('net-copy').addEventListener('click', async () => {
       lines.push(`  ${entry.name}: ${entry.ok ? 'pass' : 'fail'}${entry.detail ? ` (${entry.detail})` : ''}`);
     }
   }
-  if (await copyText(`Commonwave diagnostics\n${lines.join('\n')}`, 'Diagnostics copied')) netLog('diagnostics copied');
+  if (await copyText(`ListenTogether diagnostics\n${lines.join('\n')}`, 'Diagnostics copied')) netLog('diagnostics copied');
 });
 
 $('net-selfcheck').addEventListener('click', async () => {

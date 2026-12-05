@@ -1,8 +1,8 @@
-# Commonwave
+# ListenTogether
 
 **Listen together, from anywhere, on anything with a browser.**
 
-Commonwave is a group listening room: up to 100 people join one session, see one shared queue, and
+ListenTogether is a group listening room: up to 100 people join one session, see one shared queue, and
 hear the same music at the same moment — over the internet, on a home Wi-Fi network, or with no
 network at all. One "common dashboard" holds the queue and the room's library; anyone can add music
 from their own device or from a streaming service they already pay for.
@@ -13,7 +13,7 @@ network modes, roles, protocol, reliability, security, and a phased roadmap.
 ## The three hard truths (read these first)
 
 1. **You cannot legally re-broadcast Spotify, Apple Music or YouTube audio.** Their APIs give you
-   metadata, control, and per-user playback — not a stream you may forward. So Commonwave has **two
+   metadata, control, and per-user playback — not a stream you may forward. So ListenTogether has **two
    playback modes per track**, and the mode is a product feature, not a workaround:
 
    | Mode | How it sounds | Sync quality | Content |
@@ -27,7 +27,7 @@ network modes, roles, protocol, reliability, security, and a phased roadmap.
    instantly. Sync error, not latency, is what makes group listening feel broken.
 
 3. **Bluetooth headphones add 100–300 ms each, and it differs per device.** Two people on different
-   earbuds cannot be sample-perfect without a per-device calibration step. Commonwave includes one:
+   earbuds cannot be sample-perfect without a per-device calibration step. ListenTogether includes one:
    a 10-second click-alignment test that stores each device's output offset.
 
 ## What it is

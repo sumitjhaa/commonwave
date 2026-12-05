@@ -5,7 +5,7 @@ contract: if a screen disagrees with it, the screen is wrong.
 
 ## 1. Why this style, here
 
-Commonwave is instrumentation and an invitation at the same time: a clock readout and a room to
+ListenTogether is instrumentation and an invitation at the same time: a clock readout and a room to
 share. Swiss design was made for exactly that mix — objective information set in a grid, plus a
 single strong accent to direct attention. It also gives the interface a point of view that is not
 the default "SaaS card" look.

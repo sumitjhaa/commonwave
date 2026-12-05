@@ -4,18 +4,18 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f7f7f4" />
-  <meta name="description" content="Commonwave: one room, one clock. Listen together in the browser." />
-  <meta property="og:title" content="Commonwave — one room, one clock" />
+  <meta name="description" content="ListenTogether: one room, one clock. Listen together in the browser." />
+  <meta property="og:title" content="ListenTogether — one room, one clock" />
   <meta property="og:description" content="Open a file, share a room code, and listen together in sync. Audio never leaves your device." />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Commonwave" />
+  <meta name="apple-mobile-web-app-title" content="ListenTogether" />
   <link rel="modulepreload" href="/sync.js" /><link rel="modulepreload" href="/store.js" /><link rel="modulepreload" href="/share.js" /><link rel="modulepreload" href="/player.js" /><link rel="modulepreload" href="/extras.js" /><link rel="modulepreload" href="/ui.js" /><link rel="modulepreload" href="/tabs.js" /><link rel="modulepreload" href="/calibrate.js" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f7f7f4'/%3E%3Crect x='5' y='5' width='22' height='22' fill='%23101010'/%3E%3Crect x='12' y='12' width='8' height='8' fill='%23d81e05'/%3E%3C/svg%3E" />
-  <title>Commonwave — one room, one clock</title>
+  <title>ListenTogether — one room, one clock</title>
   <style>
     /* Swiss player: one tab bar, eight groups with sub-tabs, a persistent transport.
        Paper, ink, one red. No radius, no shadow, no gradient, no emoji. */
@@ -469,7 +469,7 @@
 <body>
 <div class="shell">
   <header class="masthead">
-    <div class="brand">Commonwave<span>M0</span></div>
+    <div class="brand">ListenTogether<span>M0</span></div>
     <div class="room">
       <span id="anon-badge" class="anon-badge" hidden>Anonymous</span>
       <button id="copy-code" class="room-code" title="Copy room code">------</button>
@@ -731,7 +731,7 @@
 <div id="sub-network-hotspot" class="subpanel" role="tabpanel" aria-labelledby="subtab-network-hotspot">
       <div class="block narrow">
           <div class="section-head"><h2>Hotspot / offline</h2></div>
-          <p class="note">No internet is fine. Run Commonwave on a laptop, connect the other devices to the same Wi-Fi or the laptop's hotspot, then open the LAN address on each device. The room code and clock stay on the host; audio never leaves any device.</p>
+          <p class="note">No internet is fine. Run ListenTogether on a laptop, connect the other devices to the same Wi-Fi or the laptop's hotspot, then open the LAN address on each device. The room code and clock stay on the host; audio never leaves any device.</p>
           <p class="note" id="net-hint">LAN addresses come from <span class="mono">/api/network</span>; loopback only works on this machine.</p>
           <p class="note">Bluetooth: pair headphones with each device as usual, then set Devices › Output to Bluetooth or calibrate. Browsers cannot discover other devices over Bluetooth or the LAN, so devices join by link, QR or code.</p>
       </div>
@@ -785,7 +785,7 @@
           </div>
           <div class="kv" style="margin-top:14px"><span>measured by browser</span><span id="measured-latency">—</span></div>
           <div class="actions"><button id="use-measured" class="btn">Use measured delay</button><button id="lr-left" class="btn">Test left</button><button id="lr-right" class="btn">Test right</button></div>
-          <p id="sink-hint" class="note">Headphones and speakers this browser can name appear here. “Find devices” may ask for microphone permission only to reveal device names; Commonwave never records or sends audio.</p>
+          <p id="sink-hint" class="note">Headphones and speakers this browser can name appear here. “Find devices” may ask for microphone permission only to reveal device names; ListenTogether never records or sends audio.</p>
 
         </div>
       </div>

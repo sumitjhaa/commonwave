@@ -51,7 +51,7 @@ export function shareUrl(origin, code) {
 }
 
 /** Text for a native share sheet or a pasted message. */
-/** A room code from an Android share (`?url=` / `?text=`) carrying a Commonwave link. */
+/** A room code from an Android share (`?url=` / `?text=`) carrying a ListenTogether link. */
 export function sharedRoom(search) {
   const params = new URLSearchParams(search);
   const hit = `${params.get('url') || ''} ${params.get('text') || ''}`.match(/\/r\/([A-Za-z0-9]{4,12})\b/);
@@ -61,7 +61,7 @@ export function sharedRoom(search) {
 export function inviteMessage(nickname, url, code, lanUrl = null) {
   const who = (nickname || 'Someone').trim() || 'Someone';
   const lan = lanUrl && lanUrl !== url ? ` · on the same Wi-Fi or hotspot: ${lanUrl}` : '';
-  return `${who} invited you to listen together on Commonwave: ${url} (room ${code})${lan}`;
+  return `${who} invited you to ListenTogether: ${url} (room ${code})${lan}`;
 }
 
 /** Whether this browser can open a real share sheet. */

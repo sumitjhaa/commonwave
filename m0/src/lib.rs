@@ -1,4 +1,4 @@
-//! Commonwave M0: the smallest thing that proves the room's timing model.
+//! ListenTogether M0: the smallest thing that proves the room's timing model.
 //!
 //! One in-memory room, one authoritative server clock, N browsers. The server publishes a
 //! timeline (`started_at_ms` + `position_ms`); clients estimate their offset from it with an

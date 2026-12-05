@@ -1,4 +1,4 @@
-# Commonwave M0 — rooms, sharing and clock sync
+# ListenTogether M0 — rooms, sharing and clock sync
 
 The smallest thing that proves the product's hard parts: **one authoritative timeline, many
 devices that agree on where they are in it, and an invitation that fits in a QR code.**
@@ -212,7 +212,7 @@ Phones only allow install, screen-awake and output switching on https pages. For
 
 ```sh
 mkdir -p .certs && openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout .certs/key.pem \
-  -out .certs/cert.pem -subj "/CN=Commonwave LAN" -addext "subjectAltName=IP:<your-mac-ip>"
+  -out .certs/cert.pem -subj "/CN=ListenTogether LAN" -addext "subjectAltName=IP:<your-mac-ip>"
 cargo build --release --features tls
 PORT=3443 COMMONWAVE_TLS_CERT=.certs/cert.pem COMMONWAVE_TLS_KEY=.certs/key.pem ./target/release/commonwave-m0
 ```

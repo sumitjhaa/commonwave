@@ -1,7 +1,7 @@
 # Fly.io alternative: `fly launch --no-deploy --copy-config` then `fly deploy`.
 # Fly's free plan includes $5 of usage a month (card required), which covers a 256 MB
 # shared-cpu Machine running continuously (~$2.19 per 30 days at the time of writing).
-app = "commonwave"
+app = "listentogether"
 primary_region = "iad"
 
 [build]

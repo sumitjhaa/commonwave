@@ -16,7 +16,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let listener = tokio::net::TcpListener::bind((host.as_str(), port)).await?;
     let bound = listener.local_addr()?;
 
-    println!("commonwave listening on {bound}");
+    println!("listentogether listening on {bound}");
     println!("  local   http://127.0.0.1:{port}");
     for address in local_ipv4() {
         println!("  network http://{address}:{port}   <- phones on the same Wi-Fi");

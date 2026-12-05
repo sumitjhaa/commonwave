@@ -1,6 +1,6 @@
 // Offline shell. Network first, so a live server always wins and the shell is never stale;
 // the cache only answers when the network fails. Never audio, the API or the socket.
-const CACHE = 'cw-shell-v2';
+const CACHE = 'cw-shell-v3';
 const SHELL = ['/', '/app.js', '/sync.js', '/store.js', '/share.js', '/player.js', '/calibrate.js', '/tabs.js',
   '/extras.js', '/ui.js', '/vendor/qrcode.mjs', '/manifest.webmanifest', '/icon.svg'];
 

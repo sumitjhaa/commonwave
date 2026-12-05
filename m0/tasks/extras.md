@@ -15,8 +15,8 @@ Goal: one ES module `web/extras.js` with pure, dependency-free functions (no DOM
    `{ schema: 1, app: 'commonwave', exportedAt: new Date(at).toISOString(), room, store, library: library.map(queueEntry) }`
    where `queueEntry` keeps only `{ id, title, durationMs, size }`.
 4. `parseImport(text)` → `{ ok: true, store, library }` or `{ ok: false, error: '<sentence>' }`.
-   Rules: invalid JSON → error 'not a JSON file'; not an object → 'not a Commonwave export';
-   `app !== 'commonwave'` → 'not a Commonwave export'; `schema !== 1` → 'unsupported export version';
+   Rules: invalid JSON → error 'not a JSON file'; not an object → 'not a ListenTogether export';
+   `app !== 'commonwave'` → 'not a ListenTogether export'; `schema !== 1` → 'unsupported export version';
    `store` must be a plain object with `version === 1` else 'store section is missing or unsupported';
    `store.friends`, `store.shares`, `store.rooms`, `store.sessions` must each be an array when present, else
    'store section is malformed'. `library` → `restoreQueue(parsed.library)`.

@@ -27,7 +27,7 @@ test('import validates every section and round-trips an export', () => {
   const good = JSON.stringify(x.buildExport({ store, library: [{ id: 'abcd1234', title: 'A' }], at: 0 }));
   expect(x.parseImport(good)).toEqual({ ok: true, store, library: [{ id: 'abcd1234', title: 'A', durationMs: 0 }] });
   expect(x.parseImport('{').error).toBe('not a JSON file');
-  expect(x.parseImport('[]').error).toBe('not a Commonwave export');
+  expect(x.parseImport('[]').error).toBe('not a ListenTogether export');
   expect(x.parseImport('{"app":"commonwave","schema":2}').error).toBe('unsupported export version');
   expect(x.parseImport('{"app":"commonwave","schema":1,"store":{"version":9}}').error).toContain('missing');
   expect(x.parseImport('{"app":"commonwave","schema":1,"store":{"version":1,"friends":{}}}').error).toBe('store section is malformed');
