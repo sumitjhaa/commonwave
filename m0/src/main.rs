@@ -47,6 +47,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     state = state.with_trust_proxy(trust_proxy);
 
+    // Render's free plan sleeps after 15 min without inbound traffic. Render sets
+    // RENDER_EXTERNAL_URL; pinging it every 10 min goes through Render's edge and keeps us awake.
+    if let Ok(base) =
+        std::env::var("COMMONWAVE_KEEPALIVE_URL").or_else(|_| std::env::var("RENDER_EXTERNAL_URL"))
+    {
+        let url = format!("{}/health", base.trim_end_matches('/'));
+        println!("  keep-alive: {url} every 10 min");
+        tokio::spawn(keep_alive(url));
+    }
+
     let service = app(state).into_make_service_with_connect_info::<std::net::SocketAddr>();
     // LAN HTTPS for phone testing: build with `--features tls` and point these at a cert/key.
     #[cfg(feature = "tls")]
@@ -63,4 +73,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     axum::serve(listener, service).await?;
     Ok(())
+}
+
+async fn keep_alive(url: String) {
+    let mut tick = tokio::time::interval(std::time::Duration::from_secs(600));
+    let mut reported = false;
+    loop {
+        tick.tick().await;
+        let target = url.clone();
+        let ok = tokio::task::spawn_blocking(move || {
+            ureq::get(&target)
+                .timeout(std::time::Duration::from_secs(20))
+                .call()
+                .is_ok()
+        })
+        .await
+        .unwrap_or(false);
+        if !ok {
+            eprintln!("keep-alive ping to {url} failed; will retry in 10 min");
+        } else if !reported {
+            println!("  keep-alive ping ok");
+            reported = true;
+        }
+    }
 }

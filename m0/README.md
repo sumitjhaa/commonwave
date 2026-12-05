@@ -219,3 +219,9 @@ PORT=3443 COMMONWAVE_TLS_CERT=.certs/cert.pem COMMONWAVE_TLS_KEY=.certs/key.pem 
 
 Each phone shows a certificate warning once; accept it to continue. Hosted deploys (Render) get
 real HTTPS from the platform and need none of this. `.certs/` is git-ignored.
+
+## Staying awake on Render's free plan
+
+Render sets `RENDER_EXTERNAL_URL`; when it (or `COMMONWAVE_KEEPALIVE_URL`) is present the server
+requests its own `/health` through the public address every 10 minutes, so the free instance never
+idles out. One always-on service uses ~730 of the 750 free hours a month.

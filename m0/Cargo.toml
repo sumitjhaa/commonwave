@@ -13,6 +13,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 futures-util = "0.3"
 fastrand = "2"
+# HTTPS client for the keep-alive ping (blocking, tiny; runs off the async threads).
+ureq = "2"
 tower-http = { version = "0.6", features = ["compression-gzip", "compression-br"] }
 # HTTPS for LAN testing only (`--features tls`); hosted deploys get TLS from the platform.
 axum-server = { version = "0.7", features = ["tls-rustls"], optional = true }
