@@ -2,7 +2,7 @@
 # Free plan: 750 instance hours a month, spins down after 15 minutes with no traffic.
 services:
   - type: web
-    name: commonwave
+    name: listentogether
     runtime: docker
     plan: free
     region: oregon
