@@ -49,7 +49,7 @@ impl Track {
     pub fn sanitized(id: &str, title: &str, duration_ms: i64) -> Option<Self> {
         let id = id.trim();
         let shaped = id.len() >= 8
-            && id.len() <= 64
+            && id.len() <= 160
             && id
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
@@ -269,7 +269,7 @@ mod tests {
         assert!(Track::sanitized("", "Song", 1).is_none());
         assert!(Track::sanitized("short", "Song", 1).is_none());
         assert!(Track::sanitized("has space!!", "Song", 1).is_none());
-        assert!(Track::sanitized(&"a".repeat(65), "Song", 1).is_none());
+        assert!(Track::sanitized(&"a".repeat(161), "Song", 1).is_none());
         assert!(Track::sanitized("tabc12345", "Song", 1).is_some());
     }
 

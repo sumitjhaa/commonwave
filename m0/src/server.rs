@@ -134,6 +134,10 @@ pub fn app(state: AppState) -> Router {
             get(|| async { js(include_str!("../web/transfer.js"), "no-cache") }),
         )
         .route(
+            "/embeds.js",
+            get(|| async { js(include_str!("../web/embeds.js"), "no-cache") }),
+        )
+        .route(
             "/ui.js",
             get(|| async { js(include_str!("../web/ui.js"), "no-cache") }),
         )
@@ -176,7 +180,7 @@ pub fn app(state: AppState) -> Router {
 async fn security_headers(mut response: Response) -> Response {
     const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; \
 img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; \
-manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+manifest-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://w.soundcloud.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
     let headers = response.headers_mut();
     for (name, value) in [
         ("content-security-policy", CSP),

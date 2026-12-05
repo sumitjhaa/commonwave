@@ -8,7 +8,7 @@ export const reconnectDelay = (attempt, random = Math.random) =>
 /** No pong for `limit` ms on a socket that had one: treat it as dead. */
 export const isStale = (lastPongAt, now, limit = 5_000) => lastPongAt > 0 && now - lastPongAt > limit;
 
-const ID = /^[A-Za-z0-9_-]{4,80}$/;
+const ID = /^[A-Za-z0-9_-]{4,160}$/;
 /** Queue metadata only (never audio); bad rows dropped, ids deduped, capped at 300. */
 export function cleanQueue(raw) {
   if (!Array.isArray(raw)) return [];

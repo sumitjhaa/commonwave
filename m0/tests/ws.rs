@@ -373,6 +373,7 @@ async fn every_client_module_is_served() {
         "/tabs.js",
         "/extras.js",
         "/transfer.js",
+        "/embeds.js",
         "/ui.js",
         "/sw.js",
         "/manifest.webmanifest",

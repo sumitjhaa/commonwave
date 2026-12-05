@@ -166,6 +166,9 @@ let lastStatus = '';
 let waveId = null;
 let reactTimer = null;
 let roomQueue = [];
+let yt = null;
+let ytInfoSent = '';
+const isYt = (track) => /^(yt|sc)-/.test(track?.id || ''); // a streaming embed, not a local file
 const fileStore = new Map(); // id → File (a reference, not a copy), for sending to the room
 let transfer = null;
 let sourceGain = null;
@@ -517,6 +520,8 @@ function renderRooms() {
 
 function ensureAudio() {
   if (!ctx) {
+    // iPhone: web audio is muted by the silent switch unless the page asks for media playback.
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
     ctx = new (window.AudioContext || window.webkitAudioContext)();
 
     eqNodes = EQ_FREQUENCIES.map((frequency, index) => {
@@ -554,7 +559,14 @@ function ensureAudio() {
     renderDeviceInfo();
     applySink();
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state !== 'running') {
+    ctx.resume();
+    // iOS only unlocks output once a sound starts inside the tap: play one silent frame.
+    const blip = ctx.createBufferSource();
+    blip.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+    blip.connect(ctx.destination);
+    blip.start();
+  }
   audioReady = ctx.state === 'running';
   $('audio-hint').hidden = audioReady;
   applyVolume();
@@ -901,6 +913,40 @@ async function getTransfer() {
     });
   }
   return transfer;
+}
+
+/** Keeps this device's YouTube embed on the room timeline; hides it for local files. */
+async function syncYt() {
+  const track = roomTrack();
+  const on = isYt(track);
+  $('yt-box').hidden = !on;
+  $('yt-note').hidden = !on;
+  if (!on) {
+    yt?.pause();
+    return;
+  }
+  if (!yt) {
+    const { createEmbed } = await import('/embeds.js');
+    yt = createEmbed($('yt-box'), (info) => {
+      // The leader fills in the real title and length once YouTube reports them.
+      const room = roomTrack();
+      const key = `${room?.id}|${info.title}|${Math.round(info.duration)}`;
+      if (isYt(room) && isLeader() && info.duration > 0 && info.title && key !== ytInfoSent && (room.duration_ms === 0 || room.title === 'Streaming')) {
+        ytInfoSent = key;
+        send({ type: 'load_track', id: room.id, title: info.title, duration_ms: Math.round(info.duration * 1000) });
+      }
+    });
+  }
+  yt.load(track.id);
+  const target = currentPosition() / 1000;
+  if (state.playback.status !== 'playing') {
+    yt.pause();
+    if (Math.abs(yt.time() - target) > 1) yt.seek(target);
+    return;
+  }
+  if (!yt.playing()) yt.play();
+  // Embeds cannot nudge their rate, so correct by seeking, a little ahead to cover the seek itself.
+  if (Math.abs(yt.time() - target) > 0.45) yt.seek(target + 0.2);
 }
 
 function playTrack(track) {
@@ -1317,6 +1363,11 @@ function renderTrack() {
 
   $('missing').hidden = !track || Boolean(mine);
   $('missing-fetch').hidden = !track || Boolean(mine) || !fileHolder() || !('RTCPeerConnection' in window);
+  if (isYt(track)) {
+    $('missing').hidden = true;
+    $('missing-fetch').hidden = true;
+    $('track-metadata').textContent = `${track.id.startsWith('yt-') ? 'YouTube' : 'SoundCloud'} · playing in each device’s own player`;
+  }
   const duration = durationMs();
   // Never show a position past the end: the room clock keeps running after a track ends.
   const position = clampPosition(currentPosition(), duration);
@@ -2478,6 +2529,7 @@ function applyState(next) {
   if (!next) return;
   const previousTrack = state?.track?.id || null;
   state = next;
+  syncYt();
 
   $('rev').textContent = String(next.revision);
   $('state').textContent = next.playback.status.replace('_', ' ');
@@ -3104,6 +3156,33 @@ for (const button of document.querySelectorAll('[data-theme-pick]')) {
 }
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener('change', renderPrefs);
 
+$('yt-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const { linkToId } = await import('/embeds.js');
+  const id = linkToId($('yt-input').value);
+  if (!id) {
+    toast('Paste a YouTube, YouTube Music or SoundCloud link');
+    return;
+  }
+  if (controlsLocked()) {
+    toast('Listen-only room: the host controls playback');
+    return;
+  }
+  ensureAudio();
+  send({ type: 'load_track', id, title: 'Streaming', duration_ms: 0 });
+  send({ type: 'seek', position_ms: 0 });
+  send({ type: 'play' });
+  $('yt-input').value = '';
+  toast('Playing for everyone in the room');
+});
+// The first tap anywhere starts audio (phones refuse sound until the person touches the page).
+for (const type of ['pointerdown', 'keydown']) {
+  document.addEventListener(type, () => {
+    if (!audioReady) ensureAudio();
+  }, { capture: true, passive: true });
+}
+setInterval(() => isYt(roomTrack()) && syncYt(), 1_000);
+
 $('crossfade').addEventListener('change', (event) => setPref('crossfade', Number(event.target.value)));
 
 $('tab-more').addEventListener('click', () => $('more-sheet').showModal());
@@ -3225,7 +3304,7 @@ setInterval(() => {
   // Auto output: re-read the live delay; the drift loop absorbs the change.
   if (store.output?.preset === 'auto') measuredNow();
   const track = roomTrack();
-  const report = { type: 'status', drift_ms: lastDrift, has_track: !track || buffers.has(track.id), output: store.output?.preset || 'wired' };
+  const report = { type: 'status', drift_ms: lastDrift, has_track: !track || isYt(track) || buffers.has(track.id), output: store.output?.preset || 'wired' };
   const key = JSON.stringify(report);
   if (key !== lastStatus && socket?.readyState === WebSocket.OPEN) {
     lastStatus = key;
