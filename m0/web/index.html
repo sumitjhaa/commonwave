@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7f7f4" />
+  <meta name="description" content="Commonwave: one room, one clock. Listen together in the browser." />
+  <meta property="og:title" content="Commonwave — one room, one clock" />
+  <meta property="og:description" content="Open a file, share a room code, and listen together in sync. Audio never leaves your device." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Commonwave" />
+  <link rel="modulepreload" href="/sync.js" /><link rel="modulepreload" href="/store.js" /><link rel="modulepreload" href="/share.js" /><link rel="modulepreload" href="/player.js" /><link rel="modulepreload" href="/extras.js" /><link rel="modulepreload" href="/ui.js" /><link rel="modulepreload" href="/tabs.js" /><link rel="modulepreload" href="/calibrate.js" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f7f7f4'/%3E%3Crect x='5' y='5' width='22' height='22' fill='%23101010'/%3E%3Crect x='12' y='12' width='8' height='8' fill='%23d81e05'/%3E%3C/svg%3E" />
+  <title>Commonwave — one room, one clock</title>
+  <style>
+    /* Swiss player: one tab bar, eight groups with sub-tabs, a persistent transport.
+       Paper, ink, one red. No radius, no shadow, no gradient, no emoji. */
+    :root {
+      color-scheme: light;
+      --paper: #f7f7f4;
+      --ink: #101010;
+      --muted: #6b6b64;
+      --rule: #d3d3cb;
+      --red: #d81e05;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+      --sans: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
+      --tint: rgba(216, 30, 5, 0.05);
+      --ink-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'%3E%3Crect width='1' height='1' fill='%23101010'/%3E%3C/svg%3E");
+    }
+    /* Dark keeps the same grid and one red; only paper and ink swap. */
+    :root[data-theme="dark"] { color-scheme: dark; --paper: #121211; --ink: #ededE6; --muted: #a3a399; --rule: #3a3a35; --red: #ff5a3c; --tint: rgba(255, 90, 60, 0.08); --ink-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'%3E%3Crect width='1' height='1' fill='%23ededE6'/%3E%3C/svg%3E"); }
+    @media (prefers-color-scheme: dark) { :root[data-theme="auto"] { color-scheme: dark; --paper: #121211; --ink: #ededE6; --muted: #a3a399; --rule: #3a3a35; --red: #ff5a3c; --tint: rgba(255, 90, 60, 0.08); --ink-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'%3E%3Crect width='1' height='1' fill='%23ededE6'/%3E%3C/svg%3E"); } }
+    :root.contrast { --muted: var(--ink); --rule: var(--ink); }
+    :root.large body { zoom: 1.2; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+    body.mini-on { padding-bottom: 80px; }
+    .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { transition: none !important; animation: none !important; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    h1, h2, h3, p, ul, li { margin: 0; padding: 0; }
+    .label { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    .num { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--mono); }
+    :focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+    .shell { max-width: 1180px; margin: 0 auto; padding: 52px 28px 56px; }
+    @media (max-width: 640px) { .shell { padding: 44px 18px 40px; } }
+
+    /* ---------- masthead ---------- */
+    .masthead { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--ink); flex-wrap: wrap; }
+    .brand { font-size: 15px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+    .brand span { color: var(--muted); font-weight: 400; margin-left: 10px; letter-spacing: 0.1em; }
+    .room { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+    .room-code { font-family: var(--mono); font-size: 14px; letter-spacing: 0.22em; background: none; border: 0; border-bottom: 1px solid var(--ink); padding: 2px 0; cursor: pointer; }
+    .room-code:hover { color: var(--red); border-color: var(--red); }
+    .status { display: inline-flex; align-items: center; gap: 7px; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    .dot { width: 7px; height: 7px; background: var(--rule); flex: none; }
+    .dot[data-state="online"] { background: var(--red); }
+    .dot[data-state="offline"] { background: var(--ink); }
+    .anon-badge { font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; border: 1px solid var(--red); color: var(--red); padding: 3px 7px; }
+
+    .btn {
+      font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; background: transparent;
+      border: 1px solid var(--ink); padding: 9px 14px; cursor: pointer;
+    }
+    .btn:hover { background: var(--ink); color: var(--paper); }
+    .btn.solid { background: var(--ink); color: var(--paper); }
+    .btn.solid:hover { background: var(--red); border-color: var(--red); }
+    .btn.quiet { border-color: transparent; color: var(--muted); padding-left: 0; padding-right: 0; }
+    .btn.quiet:hover { color: var(--red); background: transparent; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+    /* ---------- tabs ---------- */
+    .tabbar { position: sticky; top: 0; z-index: 15; background: var(--paper); display: flex; margin-top: 14px; border-bottom: 1px solid var(--ink); }
+    .tabs { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .tab-more { display: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      position: relative; display: inline-flex; align-items: baseline; gap: 8px; white-space: nowrap;
+      padding: 13px 16px 12px; background: none; border: 0; border-right: 1px solid var(--rule);
+      color: var(--muted); cursor: pointer; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    .tab:first-child { border-left: 1px solid var(--rule); }
+    .tab .tab-num { font-size: 10px; font-weight: 400; color: var(--red); letter-spacing: 0.1em; }
+    .tab:hover { color: var(--ink); }
+    .tab:focus-visible, .subtabs button:focus-visible { outline-offset: -2px; }
+    .tab[aria-selected="true"] { color: var(--ink); }
+    .tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--red); }
+    @media (max-width: 740px) { .tab { padding: 12px 11px 11px; gap: 5px; font-size: 10px; letter-spacing: 0.08em; } }
+
+    .panel { padding-top: 26px; }
+    .subtabs { display: flex; gap: 22px; border-bottom: 1px solid var(--rule); margin-bottom: 26px; overflow-x: auto; scrollbar-width: none; }
+    .instruments + .subtabs { margin-top: 26px; }
+    .subtabs button { background: none; border: 0; padding: 10px 0 9px; margin-bottom: -1px; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); min-height: 24px; }
+    .subtabs button:hover { color: var(--ink); }
+    .subtabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--red); }
+    .narrow { max-width: 620px; }
+    .presence-line { margin-bottom: 8px; }
+    .panel:focus { outline: none; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+    @media (max-width: 800px) { .grid-2 { grid-template-columns: 1fr; gap: 30px; } }
+    .block + .block { margin-top: 30px; }
+
+    /* ---------- player ---------- */
+    .now { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+    .title { font-size: clamp(32px, 5.2vw, 58px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 700; max-width: 20ch; overflow-wrap: anywhere; }
+    .subtitle { margin-top: 10px; font-size: 12px; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+    .subtitle strong { color: var(--red); font-weight: 600; }
+    .meta-line { margin-top: 8px; letter-spacing: 0.08em; }
+    .verdict { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; border: 1px solid var(--ink); padding: 5px 9px; white-space: nowrap; }
+    .verdict[data-tone="ok"] { background: var(--ink); color: var(--paper); }
+    .verdict[data-tone="warn"] { border-color: var(--red); color: var(--red); }
+
+    .scrub { margin-top: 28px; }
+    .scrub-row { display: flex; align-items: baseline; justify-content: space-between; font-family: var(--mono); font-size: 12px; }
+    .scrub-row .total { color: var(--muted); }
+
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 18px;
+      background: transparent; cursor: pointer; display: block;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 2px;
+      background-color: var(--rule);
+      /* A solid SVG rule, sized by --fill. No gradient, shadow or radius. */
+      background-image: var(--ink-img);
+      background-repeat: no-repeat;
+      background-size: var(--fill, 0%) 2px;
+    }
+    input[type="range"]::-moz-range-track { height: 2px; background: var(--rule); }
+    input[type="range"]::-moz-range-progress { height: 2px; background: var(--ink); }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 18px; background: var(--red); margin-top: -8px; border: 0; }
+    input[type="range"]::-moz-range-thumb { width: 12px; height: 18px; background: var(--red); border: 0; border-radius: 0; }
+    #mini-seek { margin-top: 6px; }
+
+    /* Transport: modes left, transport centre, output right. One 44 px target, one stroke
+       weight; "on" is red plus a red rule under the icon, never colour alone. */
+    .transport { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: 22px; }
+    .t-side, .t-main { display: flex; align-items: center; gap: 4px; }
+    .t-end { justify-content: flex-end; }
+    .transport svg, .mini svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: square; }
+    .transport svg.fill, .mini svg { fill: currentColor; stroke: none; }
+    .transport svg text { fill: currentColor; stroke: none; font-family: var(--sans); }
+    .ico, .play { position: relative; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: var(--ink); cursor: pointer; padding: 0; }
+    .ico:hover { background: var(--ink); color: var(--paper); }
+    .ico[aria-pressed="true"] { color: var(--red); }
+    .ico[aria-pressed="true"]::after { content: ""; position: absolute; left: 13px; right: 13px; bottom: 4px; height: 2px; background: var(--red); }
+    .ico[aria-pressed="true"]:hover { color: var(--paper); }
+    .play { width: 64px; height: 64px; margin: 0 10px; background: var(--ink); color: var(--paper); }
+    .play:hover { background: var(--red); }
+    .play svg { width: 26px; height: 26px; }
+    .t-end input { width: 96px; }
+    .t-end input::-webkit-slider-thumb { background: var(--ink); }
+    .t-end input::-moz-range-thumb { background: var(--ink); }
+    .t-end output { font: 10px var(--mono); color: var(--muted); width: 26px; text-align: right; }
+    .transport-sub { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .chip { background: none; border: 1px solid var(--rule); color: var(--ink); padding: 6px 11px; min-height: 30px; cursor: pointer; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; }
+    .chip span { color: var(--muted); margin-left: 4px; }
+    .chip:hover { border-color: var(--ink); }
+    .chip[aria-pressed="true"] { border-color: var(--red); color: var(--red); }
+    .react { display: inline-flex; gap: 4px; margin-left: 8px; padding-left: 12px; border-left: 1px solid var(--rule); flex-wrap: wrap; }
+    .react-feed { text-align: center; min-height: 16px; margin-top: 8px; color: var(--red); }
+    @media (max-width: 700px) {
+      .transport { grid-template-columns: 1fr; justify-items: center; }
+      .t-side { order: 2; } .t-main { order: 1; } .t-end { order: 3; }
+      .ico, .play { width: 42px; } .play { width: 58px; height: 58px; margin: 0 4px; }
+      .react { margin-left: 0; padding-left: 0; border-left: 0; }
+    }
+    .seek-wrap { position: relative; margin-top: 6px; }
+    .wave { position: absolute; left: 0; top: -14px; width: 100%; height: 28px; pointer-events: none; opacity: 0.35; }
+    .seek-hover { position: absolute; top: -26px; transform: translateX(-50%); font: 10px var(--mono); background: var(--ink); color: var(--paper); padding: 2px 5px; pointer-events: none; }
+    .eq10 { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin-top: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+    .eq-col { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 9px var(--mono); color: var(--muted); }
+    .eq-col input[type="range"] { writing-mode: vertical-lr; direction: rtl; width: 28px; height: 120px; }
+    .eq-col input::-webkit-slider-runnable-track { width: 2px; height: auto; background-image: none; }
+    .eq-col input::-webkit-slider-thumb { width: 18px; height: 10px; margin: 0 0 0 -8px; }
+    .drop-overlay { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--paper); border: 3px solid var(--red); }
+    .drop-overlay p { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .palette-list button { width: 100%; text-align: left; border: 0; padding: 4px 0; font-size: 12px; text-transform: none; letter-spacing: 0; }
+    .host-tag { color: var(--red); }
+    .theme-btn { background: none; border: 1px solid var(--rule); color: var(--muted); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; padding: 4px 8px; cursor: pointer; min-height: 24px; }
+    .theme-btn:hover { border-color: var(--ink); color: var(--ink); }
+    .seg { display: inline-flex; border: 1px solid var(--ink); margin-top: 12px; }
+    .seg button { background: none; border: 0; border-left: 1px solid var(--ink); padding: 9px 16px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; color: var(--ink); min-height: 36px; }
+    .seg button:first-child { border-left: 0; }
+    .seg button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
+    .now { position: relative; }
+    .sync-box { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; background: var(--paper); }
+    .meter { display: flex; align-items: flex-end; gap: 2px; height: 22px; }
+    .meter i { width: 3px; background: var(--ink); min-height: 2px; }
+    .meter i.off { background: var(--red); }
+    .burst { position: absolute; right: 0; top: -6px; font-size: clamp(40px, 9vw, 96px); font-weight: 700; letter-spacing: -0.04em; color: var(--red); pointer-events: none; opacity: 0; }
+    .burst.show { animation: burst 1.3s ease-out; }
+    @keyframes burst { 0% { opacity: 0; transform: translateY(10px); } 15% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; } }
+    .reduce-motion .burst.show { animation: none; opacity: 1; }
+    .onboard { border-top: 2px solid var(--red); border-bottom: 1px solid var(--ink); padding: 14px 0 6px; margin-bottom: 24px; }
+    .steps { list-style: none; margin-top: 8px; }
+    .steps li { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--rule); font-size: 13px; }
+    .steps b { font: 11px var(--mono); color: var(--red); }
+    .more-sheet .stack .btn { padding: 16px 14px; }
+    .empty .row-action { margin-left: 10px; }
+
+    .load { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 22px; flex-wrap: wrap; text-align: center; }
+    .load p { font-size: 11px; color: var(--muted); max-width: 52ch; }
+    .drop { margin-top: 18px; border: 1px dashed var(--rule); padding: 16px; text-align: center; }
+    .drop.active { border-color: var(--red); }
+    .drop p { font-size: 12px; color: var(--muted); }
+    .missing { margin-top: 18px; border-left: 3px solid var(--red); padding: 10px 14px; background: var(--tint); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    .missing p { font-size: 12px; }
+
+    /* ---------- lists ---------- */
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+    .section-head h2 { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; }
+    ul.list { list-style: none; }
+    ul.list li { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+    ul.list li.head { border-bottom: 1px solid var(--ink); }
+    ul.list li:last-child { border-bottom: 1px solid var(--ink); }
+    li.playing .row-title { color: var(--red); }
+    .row-index { font-family: var(--mono); font-size: 10px; color: var(--muted); width: 22px; flex: none; }
+    .row-main { flex: 1; min-width: 0; }
+    .row-title { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row-sub { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row-time { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .row-action { background: none; border: 0; cursor: pointer; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; border-bottom: 1px solid var(--ink); padding: 0 0 1px; white-space: nowrap; }
+    .row-action:hover { color: var(--red); border-color: var(--red); }
+    .row-action:disabled { opacity: 0.35; cursor: not-allowed; }
+    .row-actions { display: flex; align-items: baseline; gap: 9px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+    .empty { font-size: 12px; color: var(--muted); padding: 12px 0; border-bottom: 1px solid var(--ink); }
+    .queue-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; margin-top: 12px; }
+    @media (max-width: 620px) { .queue-toolbar { grid-template-columns: 1fr; } .queue-toolbar .btn { justify-self: start; } }
+    .next-line { margin-top: 12px; padding: 10px 0; border-bottom: 1px solid var(--ink); font-size: 13px; color: var(--muted); }
+    .next-line b { color: var(--ink); font-weight: 400; }
+
+    /* ---------- readouts ---------- */
+    .instruments { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+    .instrument { padding: 10px 14px 12px; border-right: 1px solid var(--rule); min-width: 0; }
+    .instrument:last-child { border-right: 0; }
+    .instrument b { display: block; font-family: var(--mono); font-size: 16px; font-weight: 500; margin-top: 4px; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .instrument b[data-tone="warn"] { color: var(--red); }
+    @media (max-width: 560px) { .instruments { grid-template-columns: repeat(2, minmax(0, 1fr)); } .instrument:nth-child(2n) { border-right: 0; } }
+
+    .field { display: flex; border: 1px solid var(--ink); }
+    .field input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 9px 11px; font-size: 12px; }
+    .field .btn { border: 0; border-left: 1px solid var(--ink); }
+    .field input:disabled { color: var(--muted); }
+    .stack { display: grid; margin-top: 12px; }
+    .stack .btn { border-top: 0; text-align: left; padding: 11px 14px; }
+    .stack .btn:first-child { border-top: 1px solid var(--ink); }
+    .error { color: var(--red); font-size: 11px; margin-top: 6px; }
+    .presence { width: 7px; height: 7px; background: var(--rule); flex: none; align-self: center; }
+    .presence[data-status="here"] { background: var(--red); }
+
+    .link-row { display: flex; border: 1px solid var(--ink); }
+    .link-row input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 10px 12px; font: 12px var(--mono); }
+    .link-row .btn { border: 0; border-left: 1px solid var(--ink); }
+    .qr-row { display: flex; gap: 16px; margin-top: 14px; }
+    .qr { border: 1px solid var(--ink); padding: 8px; background: #fff; line-height: 0; }
+    .qr svg { width: 104px; height: 104px; display: block; }
+    .qr-row p { font-size: 11px; color: var(--muted); max-width: 26ch; }
+    .lan { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 10px; font-size: 11px; }
+    .lan button { background: none; border: 0; padding: 0; margin-top: 6px; cursor: pointer; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--red); border-bottom: 1px solid var(--red); }
+
+    select, .diag-input { border: 1px solid var(--ink); background: transparent; padding: 8px 10px; font-size: 11px; font-family: var(--mono); max-width: 100%; }
+    .kv { display: flex; justify-content: space-between; gap: 14px; font-family: var(--mono); font-size: 11px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+    .kv span:last-child { color: var(--muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .kv span:first-child { flex: none; }
+    .kv span[data-tone="ok"] { color: var(--ink); }
+    .kv span[data-tone="warn"] { color: var(--red); }
+    .log { height: 132px; overflow: auto; font: 10.5px/1.65 var(--mono); color: var(--muted); border-bottom: 1px solid var(--ink); padding: 6px 0; margin-top: 10px; }
+    .log div.err { color: var(--red); }
+    .row2 { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    .note { font-size: 11px; color: var(--muted); line-height: 1.55; margin-top: 8px; max-width: 62ch; }
+    .network-address { font-family: var(--mono); font-size: 10.5px; color: var(--muted); word-break: break-all; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); }
+
+    /* ---------- shortcuts dialog ---------- */
+    dialog.sheet { width: min(560px, calc(100vw - 36px)); max-height: min(680px, calc(100vh - 48px)); margin: auto; padding: 22px 24px 24px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); }
+    dialog.sheet::backdrop { background: rgba(16, 16, 16, 0.55); }
+    dialog.sheet .section-head { margin-bottom: 8px; }
+    dialog.sheet ul.list { margin-top: 6px; }
+    dialog.sheet ul.list li { justify-content: space-between; }
+    dialog.sheet kbd { font: 10px var(--mono); border: 1px solid var(--ink); padding: 2px 6px; margin-left: 3px; }
+    dialog.sheet p.note { margin-top: 14px; }
+
+    /* ---------- switches, calibration, EQ ---------- */
+    .switch { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 9px 0; border-bottom: 1px solid var(--rule); position: relative; }
+    .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+    .switch-track { width: 34px; height: 18px; border: 1px solid var(--ink); flex: none; position: relative; }
+    .switch-thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; background: var(--ink); transition: transform 0.12s linear, background 0.12s linear; }
+    .switch input:checked + .switch-track .switch-thumb { transform: translateX(16px); background: var(--red); }
+    .switch input:checked + .switch-track { border-color: var(--red); }
+    .switch input:focus-visible + .switch-track { outline: 2px solid var(--red); outline-offset: 2px; }
+    .switch-label { font-size: 11px; letter-spacing: 0.05em; }
+    .switch-grid { margin-top: 8px; }
+
+    .calib-pad { margin-top: 12px; border: 1px dashed var(--rule); padding: 14px; }
+    .calib-pad.active { border-color: var(--red); }
+    .calib-tap { width: 100%; min-height: 72px; border: 1px solid var(--ink); background: transparent; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; }
+    .calib-tap:disabled { cursor: not-allowed; opacity: 0.45; }
+    .calib-pad.active .calib-tap { background: var(--ink); color: var(--paper); }
+    .calib-pad p { font-size: 10px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+
+    .eq { margin-top: 10px; }
+    .slider-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 58px; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+    .slider-row output { font-family: var(--mono); font-size: 11px; text-align: right; color: var(--muted); }
+
+    footer.page-foot { margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--ink); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+
+    /* ---------- persistent transport ---------- */
+    .mini { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--paper); border-top: 1px solid var(--ink); display: flex; align-items: center; gap: 16px; padding: 10px 28px; }
+    @media (max-width: 640px) { .mini { padding: 10px 14px; gap: 10px; } }
+    .mini .mini-track { min-width: 0; max-width: 30ch; flex: 1; }
+    .mini .mini-title { font-size: 12px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini .mini-sub { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini .mini-scrub { flex: 1.4; display: flex; align-items: center; gap: 10px; min-width: 80px; }
+    .mini .mini-scrub input { flex: 1; }
+    .mini .mini-time { font-family: var(--mono); font-size: 10px; color: var(--muted); white-space: nowrap; }
+    .mini button { width: 44px; height: 44px; color: var(--ink); display: grid; place-items: center; background: none; border: 0; cursor: pointer; }
+    .mini button:hover { background: var(--ink); color: var(--paper); }
+    .mini button.mini-play { width: 48px; height: 44px; background: var(--ink); color: var(--paper); }
+    .mini button.mini-play:hover { background: var(--red); }
+    .mini svg { width: 20px; height: 20px; }
+    @media (max-width: 560px) { .mini .mini-scrub { display: none; } .mini .mini-track { max-width: none; } }
+
+    .toast { position: fixed; left: 28px; bottom: 92px; background: var(--ink); color: var(--paper); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; padding: 11px 16px; opacity: 0; transform: translateY(6px); transition: opacity 0.15s linear, transform 0.15s linear; z-index: 30; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.action { pointer-events: auto; cursor: pointer; }
+
+    /* ---------- phones and touch ---------- */
+    .mini { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+    body.mini-on { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+    @media (max-width: 640px) {
+      .shell { padding: calc(18px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 28px max(16px, env(safe-area-inset-left)); }
+      .masthead { gap: 10px; }
+      .brand { font-size: 13px; }
+      /* Phones: the tab bar moves to the thumb — four groups plus More, like a native app. */
+      .tabbar { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 25; margin: 0; border-bottom: 0; border-top: 1px solid var(--ink); padding-bottom: env(safe-area-inset-bottom); }
+      .tabs { display: grid; grid-template-columns: repeat(4, 1fr); overflow: visible; }
+      .tab, .tab-more { justify-content: center; border: 0 !important; padding: 15px 2px 14px; font-size: 10px; letter-spacing: 0.08em; }
+      .tab .tab-num, .tab.extra { display: none; }
+      .tab[aria-selected="true"]::after { top: -1px; bottom: auto; }
+      .tab-more { display: block; flex: 0 0 20%; background: none; border: 0; color: var(--muted); font-weight: 700; text-transform: uppercase; cursor: pointer; position: relative; }
+      .tab-more[aria-current="true"] { color: var(--ink); }
+      .tab-more[aria-current="true"]::after { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--red); }
+      body { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
+      body.mini-on { padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
+      .mini { bottom: calc(49px + env(safe-area-inset-bottom)); padding-bottom: 10px; }
+      .masthead .room { gap: 10px; }
+      .panel { padding-top: 18px; }
+      .subtabs { gap: 18px; margin-bottom: 18px; }
+      .title { font-size: clamp(28px, 9vw, 40px); }
+      .instrument { padding: 8px 10px 10px; }
+      .instrument b { font-size: 14px; }
+      .actions .btn, .stack .btn { flex: 1 1 auto; }
+      .qr-row { flex-direction: column; }
+      .load { flex-direction: column; }
+      .row-actions { gap: 4px 10px; }
+      ul.list li { flex-wrap: wrap; }
+      .row-actions { width: 100%; justify-content: flex-start; padding-left: 34px; }
+      .toast { left: 16px; right: 16px; bottom: calc(126px + env(safe-area-inset-bottom)); text-align: center; }
+      .steps li { grid-template-columns: 28px 1fr; }
+      .steps li .btn { grid-column: 2; justify-self: start; }
+      dialog.sheet { width: calc(100vw - 20px); padding: 16px; }
+      footer.page-foot { flex-direction: column; gap: 6px; }
+      .eq-col input[type="range"] { height: 100px; }
+    }
+    /* Fingers, not pointers: every target at least 40 px tall (WCAG 2.5.8 asks 24). */
+    @media (pointer: coarse) {
+      .tab, .subtabs button, .btn, .ico, .lan button { min-height: 44px; }
+      .chip { min-height: 40px; padding: 8px 12px; }
+      .row-action { min-height: 36px; padding: 0 6px; border-bottom-width: 0; text-decoration: underline; text-underline-offset: 3px; }
+      .switch { min-height: 44px; }
+      input[type="range"] { height: 32px; }
+      select, .field input, .link-row input { min-height: 44px; font-size: 16px; } /* 16 px stops iOS zoom-on-focus */
+    }
+    /* ---- v2: soft surfaces instead of rules, rounded corners, bolder type (Swiss grid + one red kept) ---- */
+    :root { --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Helvetica Neue", Helvetica, Arial, sans-serif; --surface: #fff; --soft: #ececE6; --r: 14px; --r-sm: 10px; }
+    :root[data-theme="dark"] { --surface: #1c1c1a; --soft: #2a2a27; }
+    @media (prefers-color-scheme: dark) { :root[data-theme="auto"] { --surface: #1c1c1a; --soft: #2a2a27; } }
+    :root.contrast { --soft: var(--rule); }
+    body { font-size: 15px; }
+    .masthead { border: 0; padding-bottom: 4px; align-items: center; }
+    .brand { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; text-transform: none; }
+    .brand span { display: none; }
+    .room-code { border: 0; background: var(--soft); border-radius: 999px; padding: 6px 12px; font-weight: 700; letter-spacing: 0.16em; }
+    .anon-badge, .theme-btn, .verdict { border-radius: 999px; border-color: transparent; background: var(--soft); font-weight: 700; }
+    .title { font-weight: 800; letter-spacing: -0.04em; }
+    .section-head h2 { font-size: 15px; letter-spacing: -0.01em; text-transform: none; font-weight: 800; }
+    .btn { border-radius: var(--r-sm); font-weight: 700; letter-spacing: 0.06em; padding: 11px 16px; }
+    .btn:not(.solid):not(.quiet) { border-color: transparent; background: var(--soft); }
+    .btn:not(.solid):not(.quiet):hover { background: var(--ink); color: var(--paper); }
+    .btn.solid { border-color: transparent; }
+    /* top tabs: one segmented bar, every tab the same width */
+    .tabbar { border: 0; padding: 8px 0; }
+    .tabs { background: var(--soft); border-radius: var(--r); padding: 4px; gap: 4px; }
+    .tab { flex: 1 1 0; justify-content: center; border: 0 !important; border-radius: var(--r-sm); padding: 11px 6px; letter-spacing: 0.04em; font-weight: 700; white-space: nowrap; }
+    .tab .tab-num { display: none; }
+    .tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); }
+    .tab[aria-selected="true"]::after { display: none; }
+    .subtabs { border: 0; gap: 6px; margin-bottom: 18px; }
+    .subtabs button { border: 0 !important; border-radius: 999px; padding: 9px 15px; margin: 0; font-weight: 700; background: var(--soft); }
+    .subtabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+    /* cards replace hairlines */
+    .block, .onboard, .missing, .qr-card { background: var(--surface); border: 0; border-radius: var(--r); padding: 18px; }
+    .block + .block { margin-top: 14px; }
+    .onboard { border-top: 0; }
+    .missing { border-left: 0; background: var(--tint); }
+    .instruments { border: 0; gap: 8px; }
+    .instrument { border: 0 !important; background: var(--surface); border-radius: var(--r-sm); }
+    ul.list li, ul.list li.head, ul.list li:last-child, .kv, .switch, .steps li, .empty, .next-line { border-color: var(--soft); }
+    ul.list li:last-child, .kv:last-child, .switch:last-child, .empty, .next-line, .eq10, .lan { border-bottom: 0; border-top: 0; }
+    .row-action { border: 0; background: var(--soft); border-radius: 999px; padding: 6px 11px; font-weight: 700; }
+    .row-action:hover { background: var(--ink); color: var(--paper); }
+    .chip { border-color: transparent; background: var(--soft); border-radius: 999px; font-weight: 700; padding: 7px 13px; }
+    .chip[aria-pressed="true"] { background: var(--red); color: #fff; }
+    .chip[aria-pressed="true"] span { color: inherit; }
+    .react { border-left: 0; }
+    .ico, .play, .mini button { border-radius: 50%; }
+    .ico[aria-pressed="true"]::after { left: 50%; right: auto; width: 4px; height: 4px; border-radius: 50%; transform: translateX(-50%); }
+    .field, .link-row, select, .diag-input, input[type="text"], input[type="search"] { border: 1px solid var(--rule); border-radius: var(--r-sm); background: var(--surface); }
+    .field, .link-row { overflow: hidden; }
+    .field input, .link-row input { border: 0; }
+    .field .btn, .link-row .btn { border: 0; border-radius: 0; }
+    .seg { border: 0; background: var(--soft); border-radius: 999px; padding: 4px; gap: 4px; }
+    .seg button { border: 0 !important; border-radius: 999px; font-weight: 700; }
+    .seg button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1); }
+    .switch-track { border-radius: 999px; border-color: var(--rule); background: var(--soft); width: 38px; height: 22px; }
+    .switch-thumb { border-radius: 50%; width: 16px; height: 16px; }
+    .switch input:checked + .switch-track { background: var(--red); border-color: var(--red); }
+    .switch input:checked + .switch-track .switch-thumb { background: #fff; }
+    .switch-label { font-size: 13px; letter-spacing: 0; font-weight: 600; }
+    input[type="range"]::-webkit-slider-thumb { width: 16px; height: 16px; border-radius: 50%; margin-top: -7px; }
+    input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; }
+    dialog.sheet { border: 0; border-radius: 18px; }
+    .toast { border-radius: 12px; }
+    .drop, .drop-overlay { border-radius: var(--r); }
+    .mini { border-top: 0; box-shadow: 0 -1px 0 var(--soft), 0 -8px 24px rgba(0, 0, 0, 0.06); }
+    .mini button:hover { background: var(--soft); color: var(--ink); }
+    .qr { border: 0; padding: 0; background: none; }
+    .qr svg { width: 176px; height: 176px; border-radius: 18px; box-shadow: 0 6px 24px rgba(216, 30, 5, 0.14); }
+    .qr-row { align-items: center; gap: 20px; }
+    .lan button { border: 0; }
+    @media (max-width: 640px) {
+      body { font-size: 15px; }
+      .tabbar { padding: 0; background: var(--surface); box-shadow: 0 -1px 0 var(--soft); }
+      .tabs { background: none; border-radius: 0; padding: 0; gap: 0; }
+      .tab, .tab-more { border-radius: 0; padding: 16px 2px 15px; font-size: 11px; font-weight: 800; letter-spacing: 0.02em; text-transform: none; }
+      .tab[aria-selected="true"] { background: none; box-shadow: none; color: var(--red); }
+      .tab-more { text-transform: none; }
+      .tab-more[aria-current="true"] { color: var(--red); }
+      .tab-more[aria-current="true"]::after { display: none; }
+      .subtabs { margin-left: -4px; }
+      .block, .onboard, .missing { padding: 16px; }
+      .qr-row { flex-direction: column; align-items: flex-start; }
+      .transport-sub { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; padding-bottom: 2px; }
+      .transport-sub::-webkit-scrollbar { display: none; }
+      .react { flex-wrap: nowrap; }
+      .chip { flex: none; }
+      .qr svg { width: min(240px, 70vw); height: min(240px, 70vw); }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header class="masthead">
+    <div class="brand">Commonwave<span>M0</span></div>
+    <div class="room">
+      <span id="anon-badge" class="anon-badge" hidden>Anonymous</span>
+      <button id="copy-code" class="room-code" title="Copy room code">------</button>
+      <span class="status"><i id="conn-dot" class="dot" data-state="offline"></i><span id="conn">offline</span></span>
+      <span id="head-count" class="status num"></span>
+      <button id="theme-cycle" class="theme-btn" type="button" title="Theme: System, Light or Dark"><span id="theme-label">System</span></button>
+    </div>
+  </header>
+
+  <div class="tabbar">
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" id="tab-player" role="tab" aria-selected="true" aria-controls="panel-player" data-tab="player"><span class="tab-num">01</span>Player</button>
+    <button class="tab" id="tab-library" role="tab" aria-selected="false" aria-controls="panel-library" data-tab="library" tabindex="-1"><span class="tab-num">02</span>Library</button>
+    <button class="tab" id="tab-room" role="tab" aria-selected="false" aria-controls="panel-room" data-tab="room" tabindex="-1"><span class="tab-num">03</span>Room</button>
+    <button class="tab extra" id="tab-network" role="tab" aria-selected="false" aria-controls="panel-network" data-tab="network" tabindex="-1"><span class="tab-num">04</span>Network</button>
+    <button class="tab" id="tab-devices" role="tab" aria-selected="false" aria-controls="panel-devices" data-tab="devices" tabindex="-1"><span class="tab-num">05</span>Devices</button>
+        <button class="tab extra" id="tab-social" role="tab" aria-selected="false" aria-controls="panel-social" data-tab="social" tabindex="-1"><span class="tab-num">06</span>Social</button>
+    <button class="tab extra" id="tab-settings" role="tab" aria-selected="false" aria-controls="panel-settings" data-tab="settings" tabindex="-1"><span class="tab-num">07</span>Settings</button>
+  </nav>
+  <button id="tab-more" class="tab-more" type="button" aria-haspopup="dialog" aria-label="More sections">More</button>
+  </div>
+
+  <main>
+    <!-- 01 · PLAYER -->
+    <section class="panel" id="panel-player" role="tabpanel" aria-labelledby="tab-player" data-panel="player" tabindex="0">
+      <div id="onboard" class="onboard" hidden>
+        <div class="section-head"><h2>Listen together in three steps</h2><button id="onboard-done" class="btn quiet">Got it</button></div>
+        <ol class="steps">
+          <li><b>01</b><span>Open a music file on this device.</span><button class="btn" data-step="open">Open files</button></li>
+          <li><b>02</b><span>Share the room. Everyone opens the same file.</span><button class="btn" data-step="invite">Invite</button></li>
+          <li><b>03</b><span>Press play. Every device starts on the same beat.</span><button class="btn solid" data-step="play">Play</button></li>
+        </ol>
+      </div>
+      <div class="now">
+        <div>
+          <h1 id="track-title" class="title">No track</h1>
+          <p id="track-sub" class="subtitle">Open a file to start — everything the browser can decode</p>
+          <p id="track-metadata" class="label meta-line"></p>
+          <p id="coverage" class="label meta-line" hidden></p>
+        </div>
+        <div class="sync-box"><span id="meter" class="meter" aria-hidden="true"></span><span id="verdict" class="verdict" title="Sync with the room">Idle</span></div>
+        <div id="burst" class="burst" aria-hidden="true"></div>
+      </div>
+
+      <div id="missing" class="missing" hidden>
+        <p><strong>This room is playing a file you do not have.</strong> Open the same file to hear it in sync.</p>
+        <button id="missing-open" class="btn">Open file</button>
+        <button id="missing-fetch" class="btn solid" hidden>Get it from the room</button>
+        <p id="transfer-status" class="note" aria-live="polite"></p>
+      </div>
+
+      <div class="scrub">
+        <div class="scrub-row"><span id="elapsed">0:00</span><span id="duration" class="total">0:00</span></div>
+        <div class="seek-wrap"><canvas id="wave" class="wave" aria-hidden="true"></canvas><input id="seekbar" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek" /><span id="seek-hover" class="seek-hover" hidden></span></div>
+      </div>
+
+      <div class="transport" role="group" aria-label="Playback controls">
+        <div class="t-side">
+          <button id="shuffle" class="ico" title="Shuffle" aria-label="Shuffle" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 7h3.5c4 0 7 10 11 10H21M3 17h3.5c1.7 0 3-1.7 4.1-3.6M17.6 4.4 21 7l-3.4 2.6M17.6 14.4 21 17l-3.4 2.6" /></svg></button>
+          <button id="repeat" class="ico" title="Repeat" aria-label="Repeat" aria-pressed="true"><svg id="repeat-icon" viewBox="0 0 24 24"><path d="M7 7h9a4 4 0 0 1 4 4v1M17 17H8a4 4 0 0 1-4-4v-1M7 4 4 7l3 3M17 14l3 3-3 3" /></svg></button>
+        </div>
+        <div class="t-main">
+          <button id="prev" class="ico" title="Previous track" aria-label="Previous track"><svg viewBox="0 0 24 24" class="fill"><path d="M6 5h2v14H6zM19 5v14L9 12z" /></svg></button>
+          <button id="rewind" class="ico" title="Back 10 seconds" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.1-5M7 3v4h4" /><text x="12" y="15.3" font-size="7" text-anchor="middle">10</text></svg></button>
+          <button id="play" class="play" title="Play" aria-label="Play"><svg id="play-icon" viewBox="0 0 24 24" class="fill"><path d="M7 4v16l13-8z" /></svg></button>
+          <button id="forward" class="ico" title="Forward 10 seconds" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M17 3v4h-4" /><text x="12" y="15.3" font-size="7" text-anchor="middle">10</text></svg></button>
+          <button id="next" class="ico" title="Next track" aria-label="Next track"><svg viewBox="0 0 24 24" class="fill"><path d="M16 5h2v14h-2zM5 5v14l10-7z" /></svg></button>
+        </div>
+        <div class="t-side t-end">
+          <button id="mute" class="ico" title="Mute" aria-label="Mute" aria-pressed="false"><svg id="mute-icon" viewBox="0 0 24 24"><path d="M4 9h3l4-4v14l-4-4H4zM15 9a4 4 0 0 1 0 6M17.5 6.5a7 7 0 0 1 0 11" /></svg></button>
+          <input id="volume" type="range" min="0" max="100" value="100" aria-label="Volume" />
+          <output id="volume-value" for="volume">100</output>
+        </div>
+      </div>
+      <div class="transport-sub" role="group" aria-label="More playback options">
+        <button id="stop" class="chip" title="Stop and return to the start">Stop</button>
+        <button id="sleep" class="chip" aria-pressed="false" title="Sleep timer">Sleep <span id="sleep-readout">off</span></button>
+        <button id="ab-loop" class="chip" aria-pressed="false" title="Loop between two points for the room">A–B <span id="ab-readout">off</span></button>
+        <span class="react" id="react-bar" role="group" aria-label="React"></span>
+      </div>
+      <p id="react-feed" class="label react-feed" role="status"></p>
+
+      <div class="load">
+        <button id="open-files" class="btn solid">Open files</button>
+        <input id="file-input" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.oga,.opus,.webm,.aif,.aiff,.caf,.mka" multiple hidden />
+        <p>MP3, AAC/M4A, WAV, FLAC, Ogg, Opus — or drop files anywhere. Files stay on your device; the room sees only the name.</p>
+      </div>
+
+      
+
+      <button id="audio-hint" class="btn solid" hidden style="margin-top:16px">Enable audio — tap once</button>
+
+      <div class="block" style="margin-top:34px">
+        <div class="section-head">
+          <h2>Up next</h2>
+          <button id="open-library" class="btn quiet">Library</button>
+        </div>
+        <p id="queue-next" class="next-line">Nothing queued. Open files, or ask someone in the room what is playing.</p>
+      </div>
+    </section>
+
+    <!-- 02 · LIBRARY -->
+    <section class="panel" id="panel-library" role="tabpanel" aria-labelledby="tab-library" data-panel="library" tabindex="0" hidden>
+      <div class="instruments" aria-label="Library summary">
+        <div class="instrument"><span class="label">Tracks</span><b id="library-tracks" class="num">0</b></div>
+        <div class="instrument"><span class="label">Runtime</span><b id="library-runtime" class="num">0:00</b></div>
+        <div class="instrument"><span class="label">Size</span><b id="library-bytes" class="num">0 B</b></div>
+        <div class="instrument"><span class="label">Decoded</span><b id="library-decoded" class="num">0</b></div>
+      </div>
+
+<div class="subtabs" role="tablist" aria-label="library sections" data-subtabs="library"><button role="tab" data-sub="queue" id="subtab-library-queue" aria-controls="sub-library-queue">Queue</button><button role="tab" data-sub="room" id="subtab-library-room" aria-controls="sub-library-room">Room queue</button><button role="tab" data-sub="favs" id="subtab-library-favs" aria-controls="sub-library-favs">Favourites</button><button role="tab" data-sub="recent" id="subtab-library-recent" aria-controls="sub-library-recent">Recent</button></div>
+<div id="sub-library-queue" class="subpanel" role="tabpanel" aria-labelledby="subtab-library-queue">
+      <div class="section-head">
+        <h2>Queue</h2>
+        <span class="label num" id="queue-summary">empty</span>
+      </div>
+      <div class="queue-toolbar">
+        <div class="field"><input id="queue-filter" placeholder="Filter by title" aria-label="Filter queue" autocomplete="off" /></div>
+        <select id="queue-sort" aria-label="Sort queue">
+          <option value="queue">Queue order</option>
+          <option value="title">Title</option>
+          <option value="duration">Duration</option>
+        </select>
+        <button id="queue-clear" class="btn quiet">Clear</button>
+      </div>
+      <ul id="playlist" class="list"></ul>
+
+      <div class="load">
+        <button id="library-open" class="btn solid">Open files</button>
+        <button id="folder-open" class="btn">Open folder</button>
+        <input id="folder-input" type="file" webkitdirectory multiple hidden />
+        <p>Reorder with Up/Down; the room still owns the current track. A reload keeps the list; reopen files to play them.</p>
+      </div>
+      <div id="library-drop" class="drop"><p>Drop audio files here to add them to this device's queue.</p></div>
+</div>
+<div id="sub-library-favs" class="subpanel" role="tabpanel" aria-labelledby="subtab-library-favs">
+      <ul id="favs" class="list"></ul>
+</div>
+<div id="sub-library-room" class="subpanel" role="tabpanel" aria-labelledby="subtab-library-room">
+      <div class="section-head"><h2>Room queue</h2><span class="label" id="room-queue-count">0 tracks</span></div>
+      <p class="note">Everyone suggests and votes; the most-voted track plays next. Suggest from your queue with “Suggest”. Votes are counted, never shown by name.</p>
+      <ul id="room-queue" class="list"></ul>
+</div>
+<div id="sub-library-recent" class="subpanel" role="tabpanel" aria-labelledby="subtab-library-recent">
+      <ul id="recent" class="list"></ul>
+</div>
+    </section>
+
+    <!-- 03 · ROOM -->
+    <section class="panel" id="panel-room" role="tabpanel" aria-labelledby="tab-room" data-panel="room" tabindex="0" hidden>
+<div class="subtabs" role="tablist" aria-label="room sections" data-subtabs="room"><button role="tab" data-sub="invite" id="subtab-room-invite" aria-controls="sub-room-invite">Invite</button><button role="tab" data-sub="people" id="subtab-room-people" aria-controls="sub-room-people">People</button><button role="tab" data-sub="join" id="subtab-room-join" aria-controls="sub-room-join">Join</button><button role="tab" data-sub="host" id="subtab-room-host" aria-controls="sub-room-host">Host</button></div>
+<div id="sub-room-invite" class="subpanel" role="tabpanel" aria-labelledby="subtab-room-invite">
+<div class="block narrow"><div class="section-head"><h2>Invite to this room</h2><span class="label" id="link-mode">Loopback</span></div>
+          <div class="link-row" style="margin-top:12px">
+            <input id="share-link" readonly aria-label="Share link" />
+            <button id="copy-link" class="btn">Copy</button>
+          </div>
+          <div class="qr-row">
+            <div id="qr" class="qr" aria-label="QR code for this room"></div>
+            <p>Scan with a phone camera to join. Generated here, not by a third party.</p>
+          </div>
+          <div class="lan" id="lan-note" hidden>
+            Open on <b id="lan-current">localhost</b>, which a phone cannot reach.
+            <br /><button id="lan-switch" type="button">Use network address</button>
+          </div>
+          <div class="stack">
+            <button id="native-share" class="btn">Share sheet</button>
+            <button id="copy-invite" class="btn">Copy invite message</button>
+            <button id="new-room" class="btn">New room</button>
+            <button id="leave-room" class="btn">Leave to a new room</button>
+          </div></div>
+</div>
+<div id="sub-room-people" class="subpanel" role="tabpanel" aria-labelledby="subtab-room-people">
+<div class="block narrow"><p id="presence" class="label presence-line">—</p>
+<div class="section-head"><h2>In the room</h2><span class="label num" id="people-count">—</span></div>
+          <ul id="people" class="list"></ul></div>
+</div>
+<div id="sub-room-join" class="subpanel" role="tabpanel" aria-labelledby="subtab-room-join">
+<div class="grid-2"><div class="block"><div class="section-head"><h2>Join by code</h2></div>
+          <form id="join-form" class="field" style="margin-top:12px">
+            <input id="join-code" placeholder="ABCD23" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" />
+            <button class="btn" type="submit">Join</button>
+          </form>
+          <p id="join-error" class="error" hidden></p>
+          <p class="note">Codes are six letters and digits, with no I, O, 0 or 1. Ask the host for theirs.</p></div><div class="block"><div class="section-head"><h2>Rooms joined</h2></div>
+          <ul id="rooms" class="list"></ul></div></div>
+</div>
+<div id="sub-room-host" class="subpanel" role="tabpanel" aria-labelledby="subtab-room-host">
+<div class="block narrow">
+        <div class="section-head"><h2>Host controls</h2><span class="label" id="host-state">guest</span></div>
+        <div class="switch-grid"><label class="switch"><input id="lock-toggle" type="checkbox" /><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="switch-label">Lock the room — no new members</span></label><label class="switch"><input id="listen-toggle" type="checkbox" /><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="switch-label">Listen-only — only the host controls playback</span></label></div>
+        <p class="note" id="host-note">The longest-present member hosts. Hosting passes on automatically when they leave; an empty room resets both switches. Remove people from the People list.</p>
+      </div>
+</div>
+    </section>
+
+    <!-- 04 · NETWORK -->
+    <section class="panel" id="panel-network" role="tabpanel" aria-labelledby="tab-network" data-panel="network" tabindex="0" hidden>
+      <div class="instruments" aria-label="Network summary">
+        <div class="instrument"><span class="label">Connection</span><b id="net-state">—</b></div>
+        <div class="instrument"><span class="label">Health</span><b id="net-health">—</b></div>
+        <div class="instrument"><span class="label">Latency</span><b id="net-latency" class="num">—</b></div>
+        <div class="instrument"><span class="label">Clock RTT</span><b id="net-clock-rtt" class="num">—</b></div>
+      </div>
+
+<div class="subtabs" role="tablist" aria-label="network sections" data-subtabs="network"><button role="tab" data-sub="status" id="subtab-network-status" aria-controls="sub-network-status">Status</button><button role="tab" data-sub="sync" id="subtab-network-sync" aria-controls="sub-network-sync">Sync</button><button role="tab" data-sub="hotspot" id="subtab-network-hotspot" aria-controls="sub-network-hotspot">Hotspot / LAN</button><button role="tab" data-sub="log" id="subtab-network-log" aria-controls="sub-network-log">Logs</button></div>
+<div id="sub-network-status" class="subpanel" role="tabpanel" aria-labelledby="subtab-network-status">
+      <div class="grid-2">
+        <div class="block">
+          <div class="section-head"><h2>This device</h2><button id="net-check" class="btn quiet">Check again</button></div>
+          <div class="kv" style="margin-top:10px"><span>page</span><span id="net-origin">—</span></div>
+          <div class="kv"><span>socket</span><span id="net-ws">—</span></div>
+          <div class="kv"><span>online</span><span id="net-online">—</span></div>
+          <div class="kv"><span>effective</span><span id="net-effective">—</span></div>
+          <div class="kv"><span>downlink</span><span id="net-downlink">—</span></div>
+          <div class="kv"><span>clock offset</span><span id="net-offset" class="num">—</span></div>
+        </div>
+        <div class="block">
+          <div class="section-head"><h2>Local network</h2><span class="label" id="net-mode">Loopback</span></div>
+          <div class="kv" style="margin-top:10px"><span>host</span><span id="net-host">—</span></div>
+          <div class="kv"><span>LAN address</span><span id="net-lan">—</span></div>
+          <p id="net-addresses" class="network-address">No LAN addresses reported.</p>
+          <div class="actions">
+            <button id="net-copy" class="btn">Copy diagnostics</button>
+            <button id="net-open-lan" class="btn">Open LAN address</button>
+            <button id="net-selfcheck" class="btn">Self-check</button>
+            <button id="net-reconnect" class="btn">Reconnect</button>
+            <button id="net-download" class="btn">Download diagnostics</button>
+          </div>
+        </div>
+      </div>
+</div>
+<div id="sub-network-sync" class="subpanel" role="tabpanel" aria-labelledby="subtab-network-sync">
+      <div class="instruments" aria-label="Sync instruments">
+        <div class="instrument"><span class="label">Drift</span><b id="drift" class="num">—</b></div>
+        <div class="instrument"><span class="label">Offset</span><b id="offset" class="num">—</b></div>
+        <div class="instrument"><span class="label">RTT</span><b id="rtt" class="num">—</b></div>
+        <div class="instrument"><span class="label">In the room</span><b id="listeners" class="num">—</b></div>
+      </div>
+<div style="margin-top:26px"></div>
+      <div class="grid-2">
+        <div class="block">
+          <div class="section-head"><h2>Timeline</h2><span class="label" id="state">idle</span></div>
+          <div class="kv" style="margin-top:10px"><span>revision</span><span id="rev" class="num">0</span></div>
+          <div class="kv"><span>correction</span><span id="corr">none</span></div>
+          <div class="kv"><span>playback rate</span><span id="rate" class="num">1.00×</span></div>
+          <div class="kv"><span>leader</span><span id="leader">—</span></div>
+          <div class="kv"><span>output delay</span><span id="sync-output" class="num">0 ms</span></div>
+        </div>
+        <div class="block">
+          <div class="section-head"><h2>Clock test</h2><span class="label num" id="skew-val">0 ms</span></div>
+          <input id="skew" type="range" min="0" max="300" step="10" value="0" aria-label="Simulated clock error" />
+          <p class="note">Adds a deliberate error to this device's clock to watch the correction loop recover.</p>
+          <p class="note">Under 20 ms is ignored; 20–600 ms is corrected with a ±2% playback rate; beyond that the client re-seeks.</p>
+        </div>
+      </div>
+
+</div>
+<div id="sub-network-hotspot" class="subpanel" role="tabpanel" aria-labelledby="subtab-network-hotspot">
+      <div class="block narrow">
+          <div class="section-head"><h2>Hotspot / offline</h2></div>
+          <p class="note">No internet is fine. Run Commonwave on a laptop, connect the other devices to the same Wi-Fi or the laptop's hotspot, then open the LAN address on each device. The room code and clock stay on the host; audio never leaves any device.</p>
+          <p class="note" id="net-hint">LAN addresses come from <span class="mono">/api/network</span>; loopback only works on this machine.</p>
+          <p class="note">Bluetooth: pair headphones with each device as usual, then set Devices › Output to Bluetooth or calibrate. Browsers cannot discover other devices over Bluetooth or the LAN, so devices join by link, QR or code.</p>
+      </div>
+</div>
+<div id="sub-network-log" class="subpanel" role="tabpanel" aria-labelledby="subtab-network-log">
+      <div class="grid-2"><div class="block">
+          <div class="section-head"><h2>Network log</h2></div>
+          <div id="net-log" class="log" aria-live="polite"></div>
+      </div><div class="block">
+        <div class="section-head"><h2>Event log</h2><button id="log-clear" class="btn quiet">Clear</button></div>
+        <div id="log" class="log" aria-live="polite"></div>
+      </div></div>
+</div>
+
+    </section>
+
+    <!-- 05 · DEVICES -->
+    <section class="panel" id="panel-devices" role="tabpanel" aria-labelledby="tab-devices" data-panel="devices" tabindex="0" hidden>
+      <div class="instruments" aria-label="Device summary">
+        <div class="instrument"><span class="label">Output</span><b id="device-output">Wired</b></div>
+        <div class="instrument"><span class="label">Sample rate</span><b id="device-sample" class="num">—</b></div>
+        <div class="instrument"><span class="label">Base latency</span><b id="device-base" class="num">—</b></div>
+        <div class="instrument"><span class="label">Calibration</span><b id="device-calibration" class="num">—</b></div>
+      </div>
+
+<div class="subtabs" role="tablist" aria-label="devices sections" data-subtabs="devices"><button role="tab" data-sub="output" id="subtab-devices-output" aria-controls="sub-devices-output">Output</button><button role="tab" data-sub="calibrate" id="subtab-devices-calibrate" aria-controls="sub-devices-calibrate">Calibrate</button><button role="tab" data-sub="tone" id="subtab-devices-tone" aria-controls="sub-devices-tone">Tone</button><button role="tab" data-sub="support" id="subtab-devices-support" aria-controls="sub-devices-support">Support</button></div>
+<div id="sub-devices-output" class="subpanel" role="tabpanel" aria-labelledby="subtab-devices-output">
+      <div class="grid-2">
+        <div class="block">
+          <div class="section-head"><h2>Output delay</h2><span class="label" id="output-readout">0 ms</span></div>
+          <div class="row2" style="margin-top:12px">
+            <select id="output-select" aria-label="Output type">
+              <option value="wired">Wired / built-in</option>
+              <option value="bluetooth">Bluetooth (A2DP)</option>
+              <option value="speaker">Smart speaker</option>
+              <option value="custom">Custom delay</option>
+              <option value="auto">Auto (measured live)</option>
+            </select>
+          </div>
+          <div class="row2" id="output-custom-row" hidden>
+            <input id="output-custom" class="diag-input" type="number" min="0" max="1000" step="10" value="0" aria-label="Custom delay in milliseconds" style="width:110px" />
+            <span class="label">ms</span>
+          </div>
+          <p class="label" id="output-hint" style="margin-top:10px; text-transform:none; letter-spacing:0; color:var(--muted); line-height:1.5"></p>
+
+          <div class="section-head" style="margin-top:28px"><h2>Audio output device</h2><button id="sink-refresh" class="btn quiet">Find devices</button></div>
+          <div class="row2" style="margin-top:10px">
+            <select id="sink-select" aria-label="Audio output device">
+              <option value="">System default</option>
+            </select>
+          </div>
+          <div class="kv" style="margin-top:14px"><span>measured by browser</span><span id="measured-latency">—</span></div>
+          <div class="actions"><button id="use-measured" class="btn">Use measured delay</button><button id="lr-left" class="btn">Test left</button><button id="lr-right" class="btn">Test right</button></div>
+          <p id="sink-hint" class="note">Headphones and speakers this browser can name appear here. “Find devices” may ask for microphone permission only to reveal device names; Commonwave never records or sends audio.</p>
+
+        </div>
+      </div>
+</div>
+<div id="sub-devices-calibrate" class="subpanel" role="tabpanel" aria-labelledby="subtab-devices-calibrate">
+      <div class="block narrow">
+          <div class="section-head"><h2>Calibrate output</h2><span class="label" id="calib-readout">Not calibrated</span></div>
+          <div id="calib-pad" class="calib-pad">
+            <button id="calib-tap" class="calib-tap" disabled>Tap with the clicks</button>
+            <p>Four clicks, 600 ms apart. Tap the pad each time you hear one; the median becomes this device's output delay.</p>
+          </div>
+          <div class="actions">
+            <button id="calib-start" class="btn solid">Start test</button>
+            <button id="calib-apply" class="btn" disabled>Use as delay</button>
+            <button id="test-tone" class="btn quiet">Test tone</button>
+          </div>
+      </div>
+</div>
+<div id="sub-devices-tone" class="subpanel" role="tabpanel" aria-labelledby="subtab-devices-tone">
+      <div class="block">
+          <div class="section-head"><h2>Local tone</h2><span class="row2" style="margin:0"><select id="eq-preset" aria-label="Equalizer preset"><option value="flat">Flat</option><option value="bass">Bass</option><option value="voice">Voice</option><option value="night">Night</option><option value="treble">Treble</option><option value="custom" disabled>Custom</option></select><button id="eq-reset" class="btn quiet">Reset</button></span></div>
+          <div class="eq10"><label class="eq-col"><input id="eq-31" type="range" min="-12" max="12" step="1" value="0" aria-label="31 Hz" /><span>31</span></label><label class="eq-col"><input id="eq-62" type="range" min="-12" max="12" step="1" value="0" aria-label="62 Hz" /><span>62</span></label><label class="eq-col"><input id="eq-125" type="range" min="-12" max="12" step="1" value="0" aria-label="125 Hz" /><span>125</span></label><label class="eq-col"><input id="eq-250" type="range" min="-12" max="12" step="1" value="0" aria-label="250 Hz" /><span>250</span></label><label class="eq-col"><input id="eq-500" type="range" min="-12" max="12" step="1" value="0" aria-label="500 Hz" /><span>500</span></label><label class="eq-col"><input id="eq-1000" type="range" min="-12" max="12" step="1" value="0" aria-label="1000 Hz" /><span>1k</span></label><label class="eq-col"><input id="eq-2000" type="range" min="-12" max="12" step="1" value="0" aria-label="2000 Hz" /><span>2k</span></label><label class="eq-col"><input id="eq-4000" type="range" min="-12" max="12" step="1" value="0" aria-label="4000 Hz" /><span>4k</span></label><label class="eq-col"><input id="eq-8000" type="range" min="-12" max="12" step="1" value="0" aria-label="8000 Hz" /><span>8k</span></label><label class="eq-col"><input id="eq-16000" type="range" min="-12" max="12" step="1" value="0" aria-label="16000 Hz" /><span>16k</span></label></div>
+          <div class="switch-grid"><label class="switch"><input id="mono-toggle" type="checkbox" /><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="switch-label">Mono downmix</span></label><label class="row2" style="margin:0">Crossfade <select id="crossfade" aria-label="Crossfade between tracks"><option value="0">Gapless</option><option value="3">3 s</option><option value="6">6 s</option><option value="12">12 s</option></select></label><label class="switch"><input id="fade-toggle" type="checkbox" /><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="switch-label">Fade out before the sleep timer stops</span></label></div>
+          <p class="note">Tone, delay and volume are local: they describe your ears and your room, not the shared timeline.</p>
+      </div>
+</div>
+<div id="sub-devices-support" class="subpanel" role="tabpanel" aria-labelledby="subtab-devices-support">
+      <div class="block narrow">
+          <div class="section-head"><h2>Browser support</h2><span class="label">this device</span></div>
+          <div class="kv" style="margin-top:8px"><span>Web Audio</span><span id="cap-audio">—</span></div>
+          <div class="kv"><span>Output switching</span><span id="cap-sink">—</span></div>
+          <div class="kv"><span>Media Session</span><span id="cap-media">—</span></div>
+          <div class="kv"><span>Wake Lock</span><span id="cap-wake">—</span></div>
+          <div class="kv"><span>Share sheet</span><span id="cap-share">—</span></div>
+          <div class="kv"><span>Secure context</span><span id="cap-secure">—</span></div>
+          <div class="kv"><span>Installable (service worker)</span><span id="cap-sw">—</span></div>
+          <p class="label" id="device-id-readout">device …</p>
+      </div>
+</div>
+    </section>
+
+
+    <!-- 06 · SOCIAL -->
+    <section class="panel" id="panel-social" role="tabpanel" aria-labelledby="tab-social" data-panel="social" tabindex="0" hidden>
+<div class="subtabs" role="tablist" aria-label="social sections" data-subtabs="social"><button role="tab" data-sub="friends" id="subtab-social-friends" aria-controls="sub-social-friends">Friends</button><button role="tab" data-sub="history" id="subtab-social-history" aria-controls="sub-social-history">Sharing history</button></div>
+<div id="sub-social-friends" class="subpanel" role="tabpanel" aria-labelledby="subtab-social-friends">
+        <div class="block narrow">
+          <div class="section-head"><h2>Friends</h2><span class="label num" id="friend-count">0</span></div>
+          <form id="friend-form" style="margin-top:12px">
+            <div class="field"><input id="friend-name" placeholder="Nickname" maxlength="32" autocomplete="off" aria-label="Friend nickname" /></div>
+            <div class="field" style="border-top:0"><input id="friend-device" placeholder="Device ID (optional)" autocomplete="off" aria-label="Friend device ID" /><button class="btn" type="submit">Add</button></div>
+          </form>
+          <p id="friend-error" class="error" hidden></p>
+          <ul id="friends" class="list"></ul>
+        </div>
+</div>
+<div id="sub-social-history" class="subpanel" role="tabpanel" aria-labelledby="subtab-social-history">
+        <div class="block narrow">
+          <div class="section-head"><h2>Sharing history</h2><button id="clear-history" class="btn quiet">Clear</button></div>
+          <p id="history-summary" class="label" style="margin-top:6px">Nothing shared yet.</p>
+          <ul id="history" class="list"></ul>
+        </div>
+</div>
+    </section>
+
+    <!-- 07 · SETTINGS -->
+    <section class="panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" data-panel="settings" tabindex="0" hidden>
+<div class="subtabs" role="tablist" aria-label="settings sections" data-subtabs="settings"><button role="tab" data-sub="identity" id="subtab-settings-identity" aria-controls="sub-settings-identity">Identity & privacy</button><button role="tab" data-sub="display" id="subtab-settings-display" aria-controls="sub-settings-display">Display</button><button role="tab" data-sub="data" id="subtab-settings-data" aria-controls="sub-settings-data">Data</button><button role="tab" data-sub="cache" id="subtab-settings-cache" aria-controls="sub-settings-cache">Cache</button></div>
+<div id="sub-settings-identity" class="subpanel" role="tabpanel" aria-labelledby="subtab-settings-identity">
+<div class="block narrow"><div class="section-head"><h2>Identity</h2><span class="label" id="settings-identity-mode">Named</span></div>
+          <div class="field" style="margin-top:12px"><input id="nickname" maxlength="32" aria-label="Your nickname" autocomplete="off" /></div>
+          <div class="kv"><span>device</span><span id="settings-device-id">—</span></div>
+          <label class="switch" style="margin-top:14px"><input id="anon-toggle" type="checkbox" /><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="switch-label">Anonymous mode</span></label>
+          <p id="anon-note" class="note">Anonymous mode hides your name and device from the room and stops new shares, rooms and sessions from being written locally. It stays on for this tab, including reloads, until you turn it off.</p>
+          <div class="actions">
+            <button id="reset-identity" class="btn">New device identity</button>
+          </div></div>
+</div>
+<div id="sub-settings-display" class="subpanel" role="tabpanel" aria-labelledby="subtab-settings-display">
+<div class="block narrow">
+        <div class="section-head"><h2>Display</h2></div>
+        <div class="seg" role="radiogroup" aria-label="Theme"><button role="radio" data-theme-pick="auto">System</button><button role="radio" data-theme-pick="light">Light</button><button role="radio" data-theme-pick="dark">Dark</button></div>
+        <div class="switch-grid"><label class="switch"><input id="large-toggle" type="checkbox" /><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="switch-label">Large text</span></label><label class="switch"><input id="contrast-toggle" type="checkbox" /><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="switch-label">High contrast</span></label><label class="switch"><input id="reduce-motion-toggle" type="checkbox" /><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="switch-label">Reduce motion</span></label><label class="switch"><input id="wakelock-toggle" type="checkbox" /><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="switch-label">Keep screen awake</span></label><label class="switch"><input id="media-session-toggle" type="checkbox" /><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="switch-label">Media keys and lock-screen controls</span></label></div>
+        <p class="note">System follows your device and switches with it. Reduce motion follows the system until you change it here.</p>
+      </div>
+</div>
+<div id="sub-settings-data" class="subpanel" role="tabpanel" aria-labelledby="subtab-settings-data">
+<div class="grid-2"><div class="block">
+        <div class="section-head"><h2>Your data</h2></div>
+        <div class="actions"><button id="export-data" class="btn">Export</button><button id="import-data" class="btn">Import</button><input id="import-file" type="file" accept="application/json,.json" hidden /></div>
+        <p class="note">Export is a JSON file with your identity, friends, history, settings and queue names; never audio. Import checks the file before replacing anything.</p>
+        <div class="section-head"><h2>Danger zone</h2></div>
+          <div class="actions">
+            <button id="settings-clear-history" class="btn">Clear sharing history</button>
+            <button id="clear-all" class="btn">Reset all local data</button>
+          </div>
+          <p class="note">Server-side history is optional and token-protected; anonymous events never store an actor, device id, nickname or detail. This client never records an anonymous share, room or session.</p>
+          <p class="note mono" id="storage-key">storage commonwave.v1</p>
+      </div><div class="block"><div class="section-head"><h2>Local sessions</h2><button id="clear-sessions" class="btn quiet">Clear</button></div>
+          <p id="sessions-summary" class="label" style="margin-top:6px">No sessions recorded.</p>
+          <ul id="sessions" class="list"></ul></div></div>
+</div>
+<div id="sub-settings-cache" class="subpanel" role="tabpanel" aria-labelledby="subtab-settings-cache">
+<div class="block narrow"><div class="section-head"><h2>Cache</h2><button id="clear-cache" class="btn quiet">Clear audio</button></div>
+          <div class="kv" style="margin-top:10px"><span>local data</span><span id="cache-bytes" class="num">—</span></div>
+          <div class="kv"><span>decoded audio</span><span id="cache-audio" class="num">—</span></div>
+          <div class="kv"><span>tracks</span><span id="cache-tracks" class="num">0</span></div>
+          <div class="kv"><span>sessions</span><span id="cache-sessions" class="num">0</span></div>
+          <p class="note">Audio is decoded into memory on this device and never uploaded. Clearing audio frees it without touching identity or friends.</p></div>
+</div>
+    </section>
+  </main>
+
+  <footer class="page-foot">
+    <span id="device-label">device …</span>
+    <span>Room code is the only key in M0</span>
+    <button id="shortcuts-open" class="btn quiet" style="padding:0;border:0;font-size:10px;letter-spacing:0.1em">Keyboard · ?</button>
+  </footer>
+</div>
+
+<dialog id="shortcuts" class="sheet" aria-labelledby="shortcuts-title">
+  <div class="section-head">
+    <h2 id="shortcuts-title">Keyboard and transport</h2>
+    <button id="shortcuts-close" class="btn quiet">Close</button>
+  </div>
+  <ul class="list">
+    <li><span>Play or pause</span><span><kbd>Space</kbd><kbd>K</kbd></span></li>
+    <li><span>Seek back / forward 5 s</span><span><kbd>←</kbd><kbd>→</kbd></span></li>
+    <li><span>Mute</span><span><kbd>M</kbd></span></li>
+    <li><span>Shuffle</span><span><kbd>S</kbd></span></li>
+    <li><span>Repeat</span><span><kbd>R</kbd></span></li>
+    <li><span>Undo the last remove</span><span><kbd>U</kbd></span></li>
+    <li><span>Switch tabs</span><span><kbd>←</kbd><kbd>→</kbd> on the tab bar</span></li>
+    <li><span>Command palette</span><span><kbd>Ctrl</kbd><kbd>K</kbd></span></li>
+    <li><span>Open this list</span><span><kbd>?</kbd></span></li>
+  </ul>
+  <p class="note">Shortcuts are ignored while typing in a field. Headphone buttons and lock-screen controls work through the Media Session switch in Devices.</p>
+</dialog>
+
+<dialog id="more-sheet" class="sheet more-sheet" aria-label="More sections">
+  <div class="section-head"><h2>More</h2><button id="more-close" class="btn quiet">Close</button></div>
+  <div class="stack">
+    <button class="btn" data-go="network">Network · sync · logs</button>
+    <button class="btn" data-go="social">Social · friends · history</button>
+    <button class="btn" data-go="settings">Settings · theme · data</button>
+  </div>
+</dialog>
+<dialog id="palette" class="sheet" aria-label="Command palette">
+  <div class="field"><input id="palette-input" placeholder="Type a command or a tab" autocomplete="off" aria-label="Command" /></div>
+  <ul id="palette-list" class="list palette-list"></ul>
+</dialog>
+<div id="drop-overlay" class="drop-overlay" hidden><p>Drop audio to add it to this device</p></div>
+
+<div id="mini" class="mini" hidden>
+  <div class="mini-track">
+    <div id="mini-title" class="mini-title">No track</div>
+    <div id="mini-sub" class="mini-sub">idle</div>
+  </div>
+  <div class="mini-scrub">
+    <span id="mini-time" class="mini-time">0:00 / 0:00</span>
+    <input id="mini-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek" />
+  </div>
+  <button id="mini-prev" aria-label="Previous track">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z" /></svg>
+  </button>
+  <button id="mini-play" class="mini-play" aria-label="Play or pause">
+    <svg id="mini-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z" /></svg>
+  </button>
+  <button id="mini-next" aria-label="Next track">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z" /></svg>
+  </button>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

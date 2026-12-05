@@ -1,0 +1,49 @@
+[package]
+name = "commonwave-m0"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+description = "M0 spike: server timeline, clock sync and drift correction with a live readout"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+axum = { version = "0.8", features = ["ws"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+futures-util = "0.3"
+fastrand = "2"
+tower-http = { version = "0.6", features = ["compression-gzip", "compression-br"] }
+# HTTPS for LAN testing only (`--features tls`); hosted deploys get TLS from the platform.
+axum-server = { version = "0.7", features = ["tls-rustls"], optional = true }
+
+[features]
+tls = ["dep:axum-server"]
+
+[dev-dependencies]
+tokio-tungstenite = "0.24"
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Deliberate off-switches, each with a reason.
+must_use_candidate = "allow"        # noise on getters in a spike
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+cast_precision_loss = "allow"       # ms clocks are f64 in JavaScript
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+missing_const_for_fn = "allow"
+items_after_statements = "allow"
+similar_names = "allow"
+needless_pass_by_value = "allow"    # axum extractors take values
+doc_markdown = "allow"              # prose uses product and protocol names freely
+cast_lossless = "allow"
+redundant_closure_for_method_calls = "allow"
+unnecessary_wraps = "allow"
+unused_async = "allow"              # axum 0.8 handlers must return a future

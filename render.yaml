@@ -1,0 +1,20 @@
+# Render blueprint. Push this repo to GitHub, then "New → Blueprint" and point Render at it.
+# Free plan: 750 instance hours a month, spins down after 15 minutes with no traffic.
+services:
+  - type: web
+    name: commonwave
+    runtime: docker
+    plan: free
+    region: oregon
+    # The app lives in m0/; Render builds from there. No card, no paid add-ons.
+    rootDir: m0
+    dockerContext: .
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: BIND
+        value: 0.0.0.0
+      # Render sits behind a proxy: rate limits must key on the client IP it forwards.
+      - key: COMMONWAVE_TRUST_PROXY
+        value: "1"

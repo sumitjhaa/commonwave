@@ -1,0 +1,25 @@
+# Fly.io alternative: `fly launch --no-deploy --copy-config` then `fly deploy`.
+# Fly's free plan includes $5 of usage a month (card required), which covers a 256 MB
+# shared-cpu Machine running continuously (~$2.19 per 30 days at the time of writing).
+app = "commonwave"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+[[vm]]
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1
+
+[env]
+  # Fly's proxy forwards the client IP in Fly-Client-IP; rate limits key on it.
+  COMMONWAVE_TRUST_PROXY = "1"
